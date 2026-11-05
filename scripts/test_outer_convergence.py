@@ -546,7 +546,6 @@ def marginal_paths(rho, h):
         ]
     )
 
-
 def plot_marginals(
     paths,
     targets,
@@ -557,11 +556,9 @@ def plot_marginals(
     """
     Plot marginal evolution and terminal agreement.
 
-    Time snapshots are selected automatically:
-
-    - If Nt + 1 <= 9, show every time node.
-    - Otherwise, show nine approximately evenly spaced nodes,
-      including the initial and terminal times.
+    Time snapshots are selected at the available nodes
+    nearest to 0, 0.5, 0.7, 0.9, and 1. Duplicate nodes
+    are removed for coarse time discretizations.
 
     For each marginal and selected time, the classical and
     invariant figures use the same color scale. Different
@@ -594,21 +591,18 @@ def plot_marginals(
             "the same number of time nodes."
         )
 
-    # Show all nodes for Nt <= 8; otherwise select
-    # nine approximately evenly spaced nodes.
-    number_of_snapshots = min(
-        Nt + 1,
-        9,
+    # Select the available nodes closest to these times.
+    # For Nt = 8, the selected times are:
+    # 0, 0.500, 0.750, 0.875, and 1.000.
+    desired_times = np.array(
+        [0.0, 0.5, 0.7, 0.9, 1.0]
     )
 
-    nodes = np.floor(
-        np.linspace(
-            0,
-            Nt,
-            number_of_snapshots,
-        )
-        + 0.5
-    ).astype(int)
+    nodes = np.unique(
+        np.floor(
+            desired_times * Nt + 0.5
+        ).astype(int)
+    )
 
     def density_contour(
         ax,
@@ -828,7 +822,6 @@ def plot_marginals(
 
     figures["terminal_comparison"] = fig
     return figures
-
 
 
 def main(
@@ -1086,7 +1079,7 @@ if __name__ == "__main__":
 
         # Identical fixed budgets for both methods.
         inner_iterations=3,
-        outer_iterations=150,
+        outer_iterations=5,
 
         tau_rho=0.6,
         tau_m=0.6,
