@@ -1,64 +1,81 @@
-# Invariant multi-marginal optimal transport
+# Rotationally invariant multi-marginal transport: numerical illustration
 
-Python implementation of a numerical illustration for multi-marginal optimal transport with rotational alignment. The experiment compares a classical model with an invariant model for three two-dimensional terminal marginals. The initial joint measure is a discrete Dirac mass; only the terminal marginals are prescribed. The first angle is fixed, while the other two are updated between fixed-angle primal–dual blocks.
+This repository contains the solver and saved results for a finite-budget comparison of classical and rotationally invariant dynamic multi-marginal optimal transport. The example has three two-dimensional terminal marginals supported in the unit disk. The initial joint measure is a Dirac mass at the origin, and only the terminal marginals are prescribed; the terminal joint coupling is left free.
 
-The implementation uses a six-dimensional staggered grid, auxiliary collocated variables, an H1 continuity-dual update, and angle derivatives of both the action and continuity terms. Reported actions and constraint residuals are finite-iteration diagnostics, not certified optimal values.
+The invariant computation fixes the first angle as a gauge and updates the other two angles between fixed-angle primal-dual blocks. The numerical example illustrates the method. It does not establish convergence of the discretization or certify an optimal value.
 
-## Installation
+## Saved benchmark
 
-From the project root, create an environment and install the packages:
+The selected run is in `figures/article_disk_illustration/`. It uses a `7 × 7` spatial grid for each marginal, `Nt = 8`, three inner PDHG steps per outer block, and 500 outer blocks. Thus each method receives 1,500 inner PDHG steps. Both methods use the same discretized input marginals and iteration budget.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install numpy matplotlib pytest
-```
+The recorded settings are in `configuration.json`. They include `tau_rho = tau_m = tau_phi = 0.2`, `tau_E = 0.9`, density floor `1e-8`, input angles `(0°, 30°, −35°)`, and quadrature order 8. The marginal densities are cell-averaged and normalized separately; rotations on the Cartesian grid are approximate.
 
-The source archive was developed using Python 3.13; exact package versions for the paper run are not recorded. An environment with Python 3.13 is a reasonable starting point.
+At the saved final iterates, the reported auxiliary action is `0.0270248` for the classical method and `0.0255613` for the invariant method. The continuity residuals are `0.08646` and `0.09226`, respectively; the terminal marginal residuals are `0.001219` and `0.001062`. These are finite-iteration diagnostics. In particular, the lower recorded action for the invariant run does not by itself show that its converged optimum is lower.
 
-## Run the comparison
+The folder also contains the per-method histories, terminal joint arrays, conditional means, input plot, settings, and summary. These are the saved outputs used to generate the article figures; the figure-generation script does not rerun the solver.
 
-```bash
-python -m scripts.test_outer_convergence
-```
+## Generate the article figures
 
-The settings in the `if __name__ == "__main__"` block currently specify `grid_size=7`, `Nt=8`, three inner iterations per outer block, and 150 outer iterations (450 PDHG steps for each method). The script writes plots, marginal paths, histories, configuration, and summaries to `figures/outer_comparison_contour/`. **Running it overwrites files in that output folder.** To preserve existing results, change `output_dir` in the script or call `main` with another directory.
-
-For a small smoke run, which checks execution rather than numerical accuracy:
+From the project root, run:
 
 ```bash
-MPLBACKEND=Agg python -c 'from scripts.test_outer_convergence import main; main(grid_size=3, Nt=2, inner_iterations=1, outer_iterations=1, output_dir="figures/smoke_run", show=False, verbose=False)'
+python -m scripts.generate_article_figures
 ```
 
-The full grid `7^6` is computationally expensive. The attached 450-step summary reports roughly 53–57 minutes per method on its original machine; times vary by hardware and software.
+The script reads the saved files in `figures/article_disk_illustration/` and writes five PNGs to `figures/paper_figures/`:
 
-To inspect saved marginal masses and second moments:
+- `01_input_marginals.png`
+- `02_angle_evolution.png`
+- `03_action_full_and_zoom_after_300.png`
+- `04_conditional_mean_1_to_2.png`
+- `04_conditional_mean_1_to_3.png`
+
+The action figure shows both methods on shared axes, with a full-run view and a close-up from iteration 300 onward. The map figures show the conditional-mean displacements for `$X_1 \to X_2$` and `$X_1 \to X_3$`. The invariant conditional means are rotated back to physical coordinates before comparison. The target translation by `(1.5, 1.5)` is for display only and does not change the solver data.
+
+The conditional mean is estimated from the saved finite-grid terminal joint density and interpolated for display. In general, a conditional mean need not be a deterministic Monge map: it averages the possible destinations conditioned on the source point. The arrows therefore show the displacement of that conditional average, not individual transport paths. The figures should be described as visualizations of the finite-grid estimator, not as continuous optimal maps.
+
+The input marginal image is copied from the saved solver output. For the contour overlays, the generator calls the same marginal function and normalization routine used by the solver through `scripts/plot_gaussian_marginals.py`.
+
+To choose different folders, pass `--data-dir` and `--output-dir`:
 
 ```bash
-python -m scripts.check_marginal_moments
+python -m scripts.generate_article_figures \
+  --data-dir figures/article_disk_illustration \
+  --output-dir figures/paper_figures
 ```
 
-Check the input directory in that script before use.
+## Run the benchmark again
 
-## Tests
+The solver benchmark is computationally expensive and overwrites files in `figures/article_disk_illustration/`. Run it only when a new solve is intended:
+
+```bash
+python -m scripts.test_outer_gaussian
+```
+
+Regenerating the figures with `scripts.generate_article_figures` uses the saved results and does not start this solve.
+
+## Environment
+
+The project was developed with Python 3.13. Exact package versions from the saved benchmark environment were not recorded. Install the plotting and numerical dependencies with:
+
+```bash
+python -m pip install numpy matplotlib pandas scipy pytest
+```
+
+Run the test suite from the project root with:
 
 ```bash
 python -m pytest -q
 ```
 
-## Result provenance
-
-The supplied `figures/outer_comparison_contour/summary.json` contains the 450-step results discussed in the manuscript. Its `configuration.json`, however, specifies 15 outer iterations and step sizes of 0.7; the current script specifies 150 outer iterations and step sizes of 0.6. Therefore the configuration file cannot be treated as a verified record of those results. Some plots may have been generated separately or overwritten; in particular, the continuity plot was identified as an older plot. Preserve the supplied files and verify the original run settings and all figure histories before making a numerical reproducibility claim.
-
-The terminal marginals are constructed by functions in `invariant_mmot/benchmarks.py` and the comparison script. Inspect the exact code version and parameter values when documenting the experiment.
-
 ## Project layout
 
-- `invariant_mmot/`: operators, objectives, solvers, diagnostics, and benchmark definitions.
-- `scripts/`: comparison, fixed-angle experiment, and marginal-moment inspection.
-- `tests/`: numerical and operator tests.
-- `figures/`: supplied experiment outputs, including historical runs; filenames alone do not establish common provenance.
+- `invariant_mmot/` — solver, discretization, geometry, and diagnostics.
+- `scripts/test_outer_gaussian.py` — disk-supported classical/invariant benchmark.
+- `scripts/generate_article_figures.py` — figure generation from saved run outputs.
+- `scripts/plot_gaussian_marginals.py` — shared marginal definition and discretization helper.
+- `tests/` — operator and solver tests.
+- `figures/article_disk_illustration/` — saved benchmark outputs and provenance.
+- `figures/paper_figures/` — generated article figures.
 
-## Citation
-
-The associated paper is in preparation. Add a bibliographic citation or DOI when available.
+For the mathematical formulation and claims, refer to the associated manuscript.

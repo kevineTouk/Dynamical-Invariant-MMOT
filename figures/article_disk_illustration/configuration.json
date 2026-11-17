@@ -1,0 +1,33 @@
+{
+  "grid_size": 7,
+  "Nt": 8,
+  "inner_iterations": 3,
+  "outer_iterations": 500,
+  "tau_rho": 0.2,
+  "tau_m": 0.2,
+  "tau_phi": 0.2,
+  "tau_E": 0.9,
+  "rho_floor": 1e-08,
+  "domain_volume": 64.0,
+  "rho_floor_times_domain_volume": 6.4e-07,
+  "input_angles_degrees": [
+    0.0,
+    30.0,
+    -35.0
+  ],
+  "quadrature_order": 8,
+  "targets_exact_grid_rotations": false,
+  "targets_note": "Rotated continuous Gaussian-shaped density cell-averaged and normalized separately; grid rotations are approximate.",
+  "conditional_mean_visualization": {
+    "map_definition": "Discrete terminal conditional expectation E[X_j | X_1] from the computed joint density, bilinearly interpolated for display.",
+    "continuous_transport_map_claim": false,
+    "target_display_shift": [
+      2.15,
+      0.0
+    ],
+    "target_shift_changes_solver_data": false,
+    "plot_resolution": 501,
+    "arrow_grid_points_per_axis": 31,
+    "note": "Conditional expectations need not be Monge maps, and interpolation does not imply a finer continuous solve."
+  }
+}

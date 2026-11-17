@@ -676,7 +676,7 @@ def primal_update(
             rho_dual
             - time_average_adjoint(eta_bar)
         ),
-        0.0,
+        rho_floor,
     )
 
     # Preserve the supplied discretization of delta_0.

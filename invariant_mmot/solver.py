@@ -625,6 +625,7 @@ def solve_mmot(
         key: []
         for key in history_keys
     }
+    inner_step_history = []
 
     # --------------------------------------------------------
     # Fixed outer budget
@@ -642,7 +643,7 @@ def solve_mmot(
         # Full warm state is passed to every inner block.
         inner_start = perf_counter()
 
-        inner_result, _ = solve_inner(
+        inner_result, one_block_inner_history = solve_inner(
             **{
                 key + "_initial": state[key]
                 for key in STATE_KEYS
@@ -662,6 +663,7 @@ def solve_mmot(
             cg_max_iter=cg_max_iter,
             rho_floor=rho_floor,
         )
+        inner_step_history.append(one_block_inner_history)
 
         inner_time = (
             perf_counter() - inner_start
@@ -876,6 +878,7 @@ def solve_mmot(
         bootstrap_h1_solves=int(
             bool(bootstrap_phi)
         ),
+        inner_step_history=inner_step_history,
     )
 
     return result, history
